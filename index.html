@@ -1,0 +1,1203 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Restaurace Pérák – Sokolov</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400;1,700&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --gold: #C9A84C;
+    --gold-light: #E8C97A;
+    --dark: #0D0B07;
+    --dark2: #1A1710;
+    --cream: #F5EDD8;
+    --cream2: #EDE3CC;
+    --red: #8B2020;
+    --text: #2A2416;
+    --muted: #7A6F5A;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; overflow-x: hidden; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--dark);
+    color: var(--cream);
+    overflow-x: hidden;
+    cursor: none;
+  }
+
+  /* ── CUSTOM CURSOR ── */
+  .cursor {
+    position: fixed; top: 0; left: 0; z-index: 9999;
+    pointer-events: none;
+  }
+  .cursor-dot {
+    width: 8px; height: 8px; background: var(--gold);
+    border-radius: 50%;
+    transform: translate(-50%,-50%);
+    transition: transform .1s;
+  }
+  .cursor-ring {
+    width: 36px; height: 36px;
+    border: 1.5px solid rgba(201,168,76,0.5);
+    border-radius: 50%;
+    transform: translate(-50%,-50%);
+    transition: transform .15s ease, width .3s, height .3s, border-color .3s;
+  }
+  body:has(a:hover) .cursor-ring,
+  body:has(button:hover) .cursor-ring {
+    width: 54px; height: 54px; border-color: var(--gold);
+  }
+
+  /* ── PRELOADER ── */
+  #preloader {
+    position: fixed; inset: 0; z-index: 10000;
+    background: var(--dark);
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: 24px;
+  }
+  .pre-logo {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(3rem, 8vw, 7rem);
+    font-weight: 900;
+    color: transparent;
+    -webkit-text-stroke: 1px var(--gold);
+    letter-spacing: 0.1em;
+    opacity: 0;
+    animation: preReveal 1s .3s forwards;
+  }
+  .pre-line {
+    width: 0; height: 1px; background: var(--gold);
+    animation: preLine 1.2s .8s forwards;
+  }
+  .pre-sub {
+    font-size: .75rem; letter-spacing: .4em; text-transform: uppercase;
+    color: var(--muted); opacity: 0;
+    animation: preReveal .8s 1.4s forwards;
+  }
+  .pre-progress {
+    position: absolute; bottom: 0; left: 0;
+    height: 2px; background: var(--gold);
+    width: 0; animation: preProgress 2s ease forwards;
+  }
+  @keyframes preReveal { to { opacity: 1; } }
+  @keyframes preLine { to { width: min(320px, 60vw); } }
+  @keyframes preProgress { to { width: 100%; } }
+
+  #preloader.done {
+    animation: preOut .6s 2.2s forwards;
+  }
+  @keyframes preOut {
+    0% { transform: scaleY(1); transform-origin: bottom; }
+    100% { transform: scaleY(0); transform-origin: bottom; }
+  }
+
+  /* ── NAV ── */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 1000;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 20px clamp(20px,5vw,80px);
+    transition: background .4s, padding .4s;
+    mix-blend-mode: normal;
+  }
+  nav.scrolled {
+    background: rgba(13,11,7,.92);
+    backdrop-filter: blur(16px);
+    padding-top: 12px; padding-bottom: 12px;
+    border-bottom: 1px solid rgba(201,168,76,.15);
+  }
+  .nav-brand {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(1.3rem, 3vw, 1.8rem);
+    font-weight: 900;
+    color: var(--gold);
+    text-decoration: none;
+    letter-spacing: .05em;
+  }
+  .nav-links {
+    display: flex; gap: clamp(16px, 3vw, 40px);
+    list-style: none;
+  }
+  .nav-links a {
+    text-decoration: none;
+    font-size: .8rem; letter-spacing: .15em; text-transform: uppercase;
+    color: var(--cream); opacity: .7;
+    transition: opacity .3s, color .3s;
+    position: relative;
+  }
+  .nav-links a::after {
+    content: ''; position: absolute; bottom: -4px; left: 0;
+    width: 0; height: 1px; background: var(--gold);
+    transition: width .3s;
+  }
+  .nav-links a:hover { opacity: 1; color: var(--gold); }
+  .nav-links a:hover::after { width: 100%; }
+
+  .lang-switcher {
+    display: flex; gap: 6px; align-items: center;
+  }
+  .lang-btn {
+    background: none; border: 1px solid transparent;
+    color: var(--muted); font-size: .72rem; letter-spacing: .1em;
+    text-transform: uppercase; padding: 4px 8px;
+    cursor: none; border-radius: 2px;
+    transition: all .3s; font-family: 'DM Sans', sans-serif;
+  }
+  .lang-btn.active, .lang-btn:hover {
+    color: var(--gold); border-color: rgba(201,168,76,.4);
+  }
+
+  .nav-right { display: flex; gap: 16px; align-items: center; }
+
+  /* hamburger */
+  .hamburger {
+    display: none; flex-direction: column; gap: 5px;
+    background: none; border: none; cursor: none; padding: 4px;
+  }
+  .hamburger span {
+    display: block; width: 26px; height: 1.5px;
+    background: var(--cream); transition: all .3s;
+  }
+  .hamburger.open span:nth-child(1) { transform: rotate(45deg) translate(4.5px, 4.5px); }
+  .hamburger.open span:nth-child(2) { opacity: 0; }
+  .hamburger.open span:nth-child(3) { transform: rotate(-45deg) translate(4.5px, -4.5px); }
+
+  .mobile-menu {
+    display: none; position: fixed; inset: 0; z-index: 900;
+    background: var(--dark2);
+    flex-direction: column; align-items: center; justify-content: center;
+    gap: 32px;
+  }
+  .mobile-menu.open { display: flex; }
+  .mobile-menu a {
+    text-decoration: none; color: var(--cream);
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2rem, 6vw, 3rem);
+    font-style: italic;
+    transition: color .3s;
+  }
+  .mobile-menu a:hover { color: var(--gold); }
+
+  /* ── HERO ── */
+  #hero {
+    position: relative; height: 100svh;
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden;
+  }
+  .hero-bg {
+    position: absolute; inset: 0;
+    background:
+      radial-gradient(ellipse 80% 60% at 50% 40%, rgba(201,168,76,.12) 0%, transparent 70%),
+      linear-gradient(160deg, #0D0B07 0%, #1A1508 60%, #0D0B07 100%);
+  }
+  .hero-pattern {
+    position: absolute; inset: 0; opacity: .04;
+    background-image:
+      repeating-linear-gradient(0deg, var(--gold) 0, var(--gold) 1px, transparent 1px, transparent 80px),
+      repeating-linear-gradient(90deg, var(--gold) 0, var(--gold) 1px, transparent 1px, transparent 80px);
+  }
+  .hero-spring {
+    position: absolute;
+    right: clamp(-100px, -5vw, 0px);
+    top: 50%; transform: translateY(-50%);
+    width: min(500px, 55vw); opacity: .06;
+    pointer-events: none;
+  }
+  .hero-content {
+    position: relative; z-index: 2;
+    text-align: center;
+    padding: 0 clamp(20px, 5vw, 80px);
+    max-width: 900px;
+  }
+  .hero-eyebrow {
+    font-size: clamp(.65rem, 1.5vw, .8rem);
+    letter-spacing: .5em; text-transform: uppercase;
+    color: var(--gold); opacity: 0;
+    animation: fadeUp .8s 2.5s forwards;
+    margin-bottom: 20px;
+  }
+  .hero-title {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(3.5rem, 10vw, 9rem);
+    font-weight: 900; line-height: .95;
+    color: var(--cream); opacity: 0;
+    animation: fadeUp .9s 2.7s forwards;
+    margin-bottom: 20px;
+  }
+  .hero-title em {
+    color: var(--gold); font-style: italic;
+  }
+  .hero-desc {
+    font-size: clamp(.85rem, 2vw, 1.05rem);
+    color: rgba(245,237,216,.6); line-height: 1.7;
+    max-width: 540px; margin: 0 auto 40px;
+    opacity: 0; animation: fadeUp .8s 2.9s forwards;
+  }
+  .hero-cta {
+    display: inline-flex; gap: 16px; flex-wrap: wrap;
+    justify-content: center;
+    opacity: 0; animation: fadeUp .8s 3.1s forwards;
+  }
+  .btn-primary {
+    background: var(--gold); color: var(--dark);
+    border: none; padding: 14px 36px;
+    font-size: .8rem; letter-spacing: .2em; text-transform: uppercase;
+    font-family: 'DM Sans', sans-serif; font-weight: 500;
+    cursor: none; text-decoration: none;
+    clip-path: polygon(8px 0%, 100% 0%, calc(100% - 8px) 100%, 0% 100%);
+    transition: background .3s, transform .2s;
+  }
+  .btn-primary:hover { background: var(--gold-light); transform: translateY(-2px); }
+  .btn-outline {
+    background: none; color: var(--cream);
+    border: 1px solid rgba(245,237,216,.3); padding: 14px 36px;
+    font-size: .8rem; letter-spacing: .2em; text-transform: uppercase;
+    font-family: 'DM Sans', sans-serif;
+    cursor: none; text-decoration: none;
+    clip-path: polygon(8px 0%, 100% 0%, calc(100% - 8px) 100%, 0% 100%);
+    transition: border-color .3s, color .3s, transform .2s;
+  }
+  .btn-outline:hover { border-color: var(--gold); color: var(--gold); transform: translateY(-2px); }
+
+  .hero-scroll {
+    position: absolute; bottom: 32px; left: 50%; transform: translateX(-50%);
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+    opacity: 0; animation: fadeUp .8s 3.4s forwards;
+  }
+  .hero-scroll span {
+    font-size: .65rem; letter-spacing: .35em; color: var(--muted); text-transform: uppercase;
+  }
+  .scroll-line {
+    width: 1px; height: 48px; background: linear-gradient(to bottom, var(--gold), transparent);
+    animation: scrollAnim 1.5s ease-in-out infinite;
+  }
+  @keyframes scrollAnim {
+    0%,100% { opacity: 1; transform: scaleY(1); transform-origin: top; }
+    50% { opacity: .4; }
+  }
+
+  /* ── SECTION BASE ── */
+  section { position: relative; overflow: hidden; }
+
+  .section-label {
+    font-size: .65rem; letter-spacing: .45em; text-transform: uppercase;
+    color: var(--gold); margin-bottom: 12px; display: block;
+  }
+  .section-title {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2rem, 5vw, 4rem);
+    font-weight: 700; line-height: 1.1;
+    color: var(--cream);
+  }
+  .section-title em { font-style: italic; color: var(--gold); }
+
+  /* ── LEGEND STRIP ── */
+  #legend {
+    background: var(--gold);
+    padding: 16px clamp(20px, 5vw, 80px);
+    display: flex; align-items: center; gap: 32px;
+    overflow: hidden;
+  }
+  .legend-ticker {
+    display: flex; gap: 80px; animation: ticker 20s linear infinite;
+    white-space: nowrap;
+  }
+  .legend-item {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(.9rem, 2vw, 1.1rem);
+    font-style: italic; color: var(--dark);
+    display: flex; align-items: center; gap: 16px;
+  }
+  .legend-item::before { content: '◆'; font-size: .5rem; font-style: normal; }
+  @keyframes ticker {
+    0% { transform: translateX(0); }
+    100% { transform: translateX(-50%); }
+  }
+
+  /* ── ABOUT / INTRO ── */
+  #about {
+    padding: clamp(80px, 12vw, 160px) clamp(20px, 5vw, 80px);
+    background: var(--dark2);
+  }
+  .about-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: clamp(40px, 8vw, 120px);
+    align-items: center;
+    max-width: 1200px; margin: 0 auto;
+  }
+  .about-visual {
+    position: relative;
+    aspect-ratio: 4/5;
+  }
+  .about-frame {
+    position: absolute; inset: 0;
+    border: 1px solid rgba(201,168,76,.25);
+    border-radius: 2px;
+  }
+  .about-frame::before {
+    content: '';
+    position: absolute; top: 16px; left: 16px; right: -16px; bottom: -16px;
+    border: 1px solid rgba(201,168,76,.1);
+    border-radius: 2px; z-index: -1;
+  }
+  .about-img-placeholder {
+    width: 100%; height: 100%;
+    background: linear-gradient(135deg, #1A1508 0%, #2A2010 50%, #1A1508 100%);
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 20px;
+    border-radius: 2px;
+  }
+  .about-img-placeholder .spring-icon {
+    font-size: clamp(4rem, 10vw, 7rem); opacity: .4;
+  }
+  .about-img-placeholder span {
+    font-size: .7rem; letter-spacing: .3em; color: var(--muted); text-transform: uppercase;
+  }
+  .about-year {
+    position: absolute; bottom: -20px; right: -20px;
+    background: var(--gold); color: var(--dark);
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(3rem, 6vw, 5rem); font-weight: 900;
+    padding: 16px 24px; line-height: 1;
+  }
+  .about-text { display: flex; flex-direction: column; gap: 24px; }
+  .about-body {
+    font-size: clamp(.9rem, 1.8vw, 1.05rem);
+    line-height: 1.8; color: rgba(245,237,216,.7);
+  }
+  .legend-quote {
+    border-left: 2px solid var(--gold);
+    padding-left: 24px;
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(1rem, 2vw, 1.25rem);
+    font-style: italic;
+    color: var(--cream2);
+    line-height: 1.6;
+  }
+
+  /* ── ADVANTAGES ── */
+  #advantages {
+    padding: clamp(80px, 12vw, 160px) clamp(20px, 5vw, 80px);
+    background: var(--dark);
+  }
+  .adv-header {
+    text-align: center; max-width: 700px; margin: 0 auto 80px;
+  }
+  .adv-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+    gap: 2px;
+    max-width: 1200px; margin: 0 auto;
+  }
+  .adv-card {
+    background: rgba(255,255,255,.02);
+    border: 1px solid rgba(201,168,76,.1);
+    padding: clamp(28px, 4vw, 48px);
+    position: relative; overflow: hidden;
+    transition: background .4s, border-color .4s, transform .4s;
+  }
+  .adv-card::before {
+    content: ''; position: absolute; top: 0; left: 0;
+    width: 100%; height: 2px; background: var(--gold);
+    transform: scaleX(0); transform-origin: left;
+    transition: transform .4s;
+  }
+  .adv-card:hover { background: rgba(201,168,76,.05); border-color: rgba(201,168,76,.3); transform: translateY(-4px); }
+  .adv-card:hover::before { transform: scaleX(1); }
+  .adv-num {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(3rem, 6vw, 5rem);
+    font-weight: 900; color: rgba(201,168,76,.12);
+    line-height: 1; margin-bottom: 16px;
+  }
+  .adv-icon { font-size: 1.8rem; margin-bottom: 16px; display: block; }
+  .adv-title {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(1.1rem, 2.5vw, 1.4rem);
+    color: var(--cream); margin-bottom: 12px; font-weight: 700;
+  }
+  .adv-body { font-size: .88rem; line-height: 1.7; color: var(--muted); }
+
+  /* ── SERVICES ── */
+  #services {
+    padding: clamp(80px, 12vw, 160px) clamp(20px, 5vw, 80px);
+    background: var(--dark2);
+  }
+  .svc-header { max-width: 600px; margin-bottom: 64px; }
+  .svc-list {
+    display: grid; gap: 2px;
+    max-width: 1200px; margin: 0 auto;
+  }
+  .svc-item {
+    display: grid;
+    grid-template-columns: 60px 1fr auto;
+    align-items: center; gap: clamp(16px, 3vw, 40px);
+    padding: clamp(20px, 3vw, 32px) clamp(20px, 4vw, 48px);
+    border: 1px solid rgba(201,168,76,.08);
+    background: rgba(255,255,255,.01);
+    transition: background .3s, border-color .3s, padding-left .3s;
+    position: relative; overflow: hidden;
+  }
+  .svc-item::after {
+    content: ''; position: absolute; left: 0; top: 0;
+    width: 3px; height: 100%; background: var(--gold);
+    transform: scaleY(0); transform-origin: bottom;
+    transition: transform .4s;
+  }
+  .svc-item:hover {
+    background: rgba(201,168,76,.04);
+    border-color: rgba(201,168,76,.2);
+    padding-left: calc(clamp(20px, 4vw, 48px) + 8px);
+  }
+  .svc-item:hover::after { transform: scaleY(1); }
+  .svc-num {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(1rem, 2vw, 1.2rem);
+    color: var(--gold); font-weight: 700;
+  }
+  .svc-name {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(1rem, 2.5vw, 1.5rem);
+    color: var(--cream);
+  }
+  .svc-desc {
+    font-size: .82rem; color: var(--muted); margin-top: 4px;
+  }
+  .svc-tag {
+    font-size: .68rem; letter-spacing: .15em; text-transform: uppercase;
+    color: var(--gold); border: 1px solid rgba(201,168,76,.3);
+    padding: 4px 12px; white-space: nowrap;
+    display: none;
+  }
+  @media (min-width: 640px) { .svc-tag { display: inline; } }
+
+  /* ── MENU / ASSORTMENT ── */
+  #menu {
+    padding: clamp(80px, 12vw, 160px) clamp(20px, 5vw, 80px);
+    background: var(--dark);
+  }
+  .menu-header { text-align: center; margin-bottom: 64px; }
+  .menu-cats {
+    display: flex; gap: 8px; justify-content: center;
+    flex-wrap: wrap; margin-bottom: 48px;
+  }
+  .cat-btn {
+    background: none; border: 1px solid rgba(201,168,76,.2);
+    color: var(--muted); font-family: 'DM Sans', sans-serif;
+    font-size: .75rem; letter-spacing: .15em; text-transform: uppercase;
+    padding: 8px 20px; cursor: none; border-radius: 0;
+    transition: all .3s;
+    clip-path: polygon(6px 0%, 100% 0%, calc(100% - 6px) 100%, 0% 100%);
+  }
+  .cat-btn:hover, .cat-btn.active {
+    background: var(--gold); color: var(--dark); border-color: var(--gold);
+  }
+  .menu-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
+    gap: 2px;
+    max-width: 1200px; margin: 0 auto;
+  }
+  .menu-card {
+    background: rgba(255,255,255,.02);
+    border: 1px solid rgba(201,168,76,.08);
+    padding: clamp(20px, 3vw, 32px);
+    transition: all .3s;
+    display: flex; flex-direction: column; gap: 12px;
+  }
+  .menu-card[data-cat] { }
+  .menu-card.hidden { display: none; }
+  .menu-card:hover {
+    background: rgba(201,168,76,.04);
+    border-color: rgba(201,168,76,.25);
+    transform: translateY(-3px);
+  }
+  .menu-cat-badge {
+    font-size: .62rem; letter-spacing: .2em; text-transform: uppercase;
+    color: var(--gold);
+  }
+  .menu-name {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(1rem, 2vw, 1.2rem);
+    color: var(--cream);
+  }
+  .menu-details {
+    font-size: .82rem; color: var(--muted); line-height: 1.6; flex: 1;
+  }
+  .menu-price {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.1rem; color: var(--gold); font-weight: 700;
+    margin-top: auto;
+  }
+
+  /* ── CONTACT / FOOTER ── */
+  #contact {
+    padding: clamp(80px, 12vw, 160px) clamp(20px, 5vw, 80px);
+    background: var(--dark2);
+    position: relative;
+  }
+  .contact-grid {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: clamp(40px, 8vw, 120px);
+    max-width: 1200px; margin: 0 auto;
+    align-items: start;
+  }
+  .contact-info { display: flex; flex-direction: column; gap: 32px; }
+  .contact-detail {
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .contact-detail .label {
+    font-size: .65rem; letter-spacing: .35em; text-transform: uppercase;
+    color: var(--gold);
+  }
+  .contact-detail .val {
+    font-size: clamp(.9rem, 1.8vw, 1.1rem); color: var(--cream);
+  }
+  .contact-map {
+    border: 1px solid rgba(201,168,76,.2);
+    aspect-ratio: 4/3; overflow: hidden; border-radius: 2px;
+    position: relative;
+  }
+  .contact-map iframe {
+    width: 100%; height: 100%; border: none;
+    filter: grayscale(80%) sepia(20%) brightness(.8);
+    transition: filter .4s;
+  }
+  .contact-map:hover iframe { filter: grayscale(30%) sepia(10%) brightness(.95); }
+
+  footer {
+    background: var(--dark);
+    border-top: 1px solid rgba(201,168,76,.1);
+    padding: 32px clamp(20px, 5vw, 80px);
+    display: flex; align-items: center; justify-content: space-between;
+    flex-wrap: wrap; gap: 16px;
+  }
+  .footer-brand {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.3rem; color: var(--gold); font-weight: 900;
+  }
+  .footer-copy {
+    font-size: .75rem; color: var(--muted);
+    letter-spacing: .05em;
+  }
+
+  /* ── SCROLL REVEALS ── */
+  .reveal {
+    opacity: 0; transform: translateY(32px);
+    transition: opacity .8s, transform .8s;
+  }
+  .reveal.visible { opacity: 1; transform: translateY(0); }
+
+  @keyframes fadeUp {
+    to { opacity: 1; transform: translateY(0); }
+    from { opacity: 0; transform: translateY(24px); }
+  }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 900px) {
+    .about-grid { grid-template-columns: 1fr; }
+    .about-visual { aspect-ratio: 16/9; max-height: 340px; }
+    .about-year { font-size: 3rem; bottom: -12px; right: -8px; }
+    .contact-grid { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 680px) {
+    .nav-links { display: none; }
+    .hamburger { display: flex; }
+    .svc-item { grid-template-columns: 40px 1fr; }
+    body { cursor: auto; }
+    .cursor { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Cursor -->
+<div class="cursor" id="cursor">
+  <div class="cursor-ring" id="cursorRing"></div>
+  <div class="cursor-dot" id="cursorDot"></div>
+</div>
+
+<!-- Preloader -->
+<div id="preloader">
+  <div class="pre-logo">PÉRÁK</div>
+  <div class="pre-line"></div>
+  <div class="pre-sub">Restaurace · Sokolov</div>
+  <div class="pre-progress"></div>
+</div>
+
+<!-- Mobile Menu -->
+<div class="mobile-menu" id="mobileMenu">
+  <a href="#about" onclick="closeMobile()" data-i18n="nav_about">O nás</a>
+  <a href="#advantages" onclick="closeMobile()" data-i18n="nav_adv">Výhody</a>
+  <a href="#services" onclick="closeMobile()" data-i18n="nav_svc">Služby</a>
+  <a href="#menu" onclick="closeMobile()" data-i18n="nav_menu">Menu</a>
+  <a href="#contact" onclick="closeMobile()" data-i18n="nav_contact">Kontakt</a>
+</div>
+
+<!-- Nav -->
+<nav id="navbar">
+  <a href="#hero" class="nav-brand">PÉRÁK</a>
+  <ul class="nav-links">
+    <li><a href="#about" data-i18n="nav_about">O nás</a></li>
+    <li><a href="#advantages" data-i18n="nav_adv">Výhody</a></li>
+    <li><a href="#services" data-i18n="nav_svc">Služby</a></li>
+    <li><a href="#menu" data-i18n="nav_menu">Menu</a></li>
+    <li><a href="#contact" data-i18n="nav_contact">Kontakt</a></li>
+  </ul>
+  <div class="nav-right">
+    <div class="lang-switcher">
+      <button class="lang-btn active" onclick="setLang('cs')">CS</button>
+      <button class="lang-btn" onclick="setLang('en')">EN</button>
+      <button class="lang-btn" onclick="setLang('de')">DE</button>
+      <button class="lang-btn" onclick="setLang('ru')">RU</button>
+    </div>
+    <button class="hamburger" id="hamburger" onclick="toggleMobile()">
+      <span></span><span></span><span></span>
+    </button>
+  </div>
+</nav>
+
+<!-- Hero -->
+<section id="hero">
+  <div class="hero-bg"></div>
+  <div class="hero-pattern"></div>
+  <!-- SVG Spring decorative -->
+  <svg class="hero-spring" viewBox="0 0 300 600" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path d="M150 20 Q250 80 150 140 Q50 200 150 260 Q250 320 150 380 Q50 440 150 500 Q200 540 150 580" stroke="#C9A84C" stroke-width="3" fill="none"/>
+    <ellipse cx="150" cy="560" rx="30" ry="12" fill="#C9A84C" opacity=".3"/>
+  </svg>
+  <div class="hero-content">
+    <div class="hero-eyebrow" data-i18n="hero_eyebrow">Restaurace · Sokolov · Est. 2022</div>
+    <h1 class="hero-title">RESTAURACE<br><em>Pérák</em></h1>
+    <p class="hero-desc" data-i18n="hero_desc">Kde legenda ožívá na talíři. Autentická česká kuchyně v srdci Sokolova — v místě, kde byl nalezen slavný bočník prvního českého superhrdiny.</p>
+    <div class="hero-cta">
+      <a href="#menu" class="btn-primary" data-i18n="hero_btn1">Prohlédnout menu</a>
+      <a href="#contact" class="btn-outline" data-i18n="hero_btn2">Rezervace</a>
+    </div>
+  </div>
+  <div class="hero-scroll">
+    <span data-i18n="scroll">Scrollovat</span>
+    <div class="scroll-line"></div>
+  </div>
+</section>
+
+<!-- Legend ticker -->
+<div id="legend">
+  <div class="legend-ticker" id="ticker">
+    <span class="legend-item" data-i18n="tick1">Autentická česká kuchyně</span>
+    <span class="legend-item" data-i18n="tick2">Čerstvé lokální suroviny</span>
+    <span class="legend-item" data-i18n="tick3">Legenda Pérák · 1944</span>
+    <span class="legend-item" data-i18n="tick4">Sokolov · M. Majerové 1814</span>
+    <span class="legend-item" data-i18n="tick5">Rezervace na telefonní číslo</span>
+    <span class="legend-item" data-i18n="tick1">Autentická česká kuchyně</span>
+    <span class="legend-item" data-i18n="tick2">Čerstvé lokální suroviny</span>
+    <span class="legend-item" data-i18n="tick3">Legenda Pérák · 1944</span>
+    <span class="legend-item" data-i18n="tick4">Sokolov · M. Majerové 1814</span>
+    <span class="legend-item" data-i18n="tick5">Rezervace na telefonní číslo</span>
+  </div>
+</div>
+
+<!-- About -->
+<section id="about">
+  <div class="about-grid">
+    <div class="about-visual reveal">
+      <div class="about-frame">
+        <div class="about-img-placeholder">
+          <span class="spring-icon">⚙</span>
+          <span data-i18n="photo_placeholder">Foto restaurace</span>
+        </div>
+      </div>
+      <div class="about-year">2022</div>
+    </div>
+    <div class="about-text reveal">
+      <span class="section-label" data-i18n="about_label">Náš příběh</span>
+      <h2 class="section-title" data-i18n="about_title">Kde se skrývá<br><em>legenda</em></h2>
+      <div class="legend-quote" data-i18n="about_quote">„Budu pronásledovat nacistu až do Selbu!" — Pérák, 1944</div>
+      <p class="about-body" data-i18n="about_body">Na místě bývalého sokolovského knihkupectví z roku 1978 vznikla v roce 2022 naše restaurace. Při stavebních pracích byl nalezen téměř zachovalý bočník s pevnou pružinou — nepopiratelně patřící legendárnímu Pérákovi, prvnímu českému superhrdinovi. Dnes v tomto místě vaříme s vášní a úctou k historii.</p>
+      <a href="#contact" class="btn-primary" data-i18n="about_cta">Navštivte nás</a>
+    </div>
+  </div>
+</section>
+
+<!-- Advantages -->
+<section id="advantages">
+  <div class="adv-header reveal">
+    <span class="section-label" data-i18n="adv_label">Proč si vybrat nás</span>
+    <h2 class="section-title" data-i18n="adv_title">Naše <em>výhody</em></h2>
+  </div>
+  <div class="adv-grid">
+    <div class="adv-card reveal">
+      <div class="adv-num">01</div>
+      <span class="adv-icon">🌿</span>
+      <div class="adv-title" data-i18n="adv1_t">Čerstvé suroviny</div>
+      <p class="adv-body" data-i18n="adv1_b">Pracujeme výhradně s lokálními dodavateli. Každý den přivážíme čerstvé ingredience přímо od farmářů z Karlovarského kraje.</p>
+    </div>
+    <div class="adv-card reveal">
+      <div class="adv-num">02</div>
+      <span class="adv-icon">👨‍🍳</span>
+      <div class="adv-title" data-i18n="adv2_t">Zkušený tým</div>
+      <p class="adv-body" data-i18n="adv2_b">Náš kuchařský tým s vášní pro českou gastronomii připravuje každý chod s maximální péčí a láskou k řemeslu.</p>
+    </div>
+    <div class="adv-card reveal">
+      <div class="adv-num">03</div>
+      <span class="adv-icon">🏛️</span>
+      <div class="adv-title" data-i18n="adv3_t">Unikátní atmosféra</div>
+      <p class="adv-body" data-i18n="adv3_b">Interiér inspirovaný příběhem Pérákа vytváří nezapomenutelnou atmosféru — moderní elegance se setkává s historickým příběhem.</p>
+    </div>
+    <div class="adv-card reveal">
+      <div class="adv-num">04</div>
+      <span class="adv-icon">🍽️</span>
+      <div class="adv-title" data-i18n="adv4_t">Rozmanité menu</div>
+      <p class="adv-body" data-i18n="adv4_b">Od klasických českých jídel po evropské speciality — nabízíme pestrý výběr pro každý vkus, včetně vegetariánských možností.</p>
+    </div>
+    <div class="adv-card reveal">
+      <div class="adv-num">05</div>
+      <span class="adv-icon">💼</span>
+      <div class="adv-title" data-i18n="adv5_t">Firemní akce</div>
+      <p class="adv-body" data-i18n="adv5_b">Pořádáme firemní obědy, večírky a slavnostní události. Nabízíme privátní prostory pro skupiny a individuální catering.</p>
+    </div>
+    <div class="adv-card reveal">
+      <div class="adv-num">06</div>
+      <span class="adv-icon">⭐</span>
+      <div class="adv-title" data-i18n="adv6_t">Nejlepší v Sokolovu</div>
+      <p class="adv-body" data-i18n="adv6_b">Hodnocení 4,8/5 na TripAdvisoru. Naši hosté nás opakovaně označují za nejlepší restauraci v Sokolově.</p>
+    </div>
+  </div>
+</section>
+
+<!-- Services -->
+<section id="services">
+  <div class="svc-header reveal">
+    <span class="section-label" data-i18n="svc_label">Co nabízíme</span>
+    <h2 class="section-title" data-i18n="svc_title">Naše <em>služby</em></h2>
+  </div>
+  <div class="svc-list reveal">
+    <div class="svc-item">
+      <div class="svc-num">01</div>
+      <div>
+        <div class="svc-name" data-i18n="svc1_n">Obědy & večeře</div>
+        <div class="svc-desc" data-i18n="svc1_d">Denní menu, á la carte, sezónní speciality</div>
+      </div>
+      <div class="svc-tag" data-i18n="svc1_t">Po–Ne</div>
+    </div>
+    <div class="svc-item">
+      <div class="svc-num">02</div>
+      <div>
+        <div class="svc-name" data-i18n="svc2_n">Firemní catering</div>
+        <div class="svc-desc" data-i18n="svc2_d">Obědy pro firmy, rauty, konference</div>
+      </div>
+      <div class="svc-tag" data-i18n="svc2_t">Na objednávku</div>
+    </div>
+    <div class="svc-item">
+      <div class="svc-num">03</div>
+      <div>
+        <div class="svc-name" data-i18n="svc3_n">Soukromé oslavy</div>
+        <div class="svc-desc" data-i18n="svc3_d">Narozeniny, výročí, rodinné slavnosti</div>
+      </div>
+      <div class="svc-tag" data-i18n="svc3_t">Rezervace</div>
+    </div>
+    <div class="svc-item">
+      <div class="svc-num">04</div>
+      <div>
+        <div class="svc-name" data-i18n="svc4_n">Degustační večery</div>
+        <div class="svc-desc" data-i18n="svc4_d">Kulinářské zážitky s vínem nebo pivem</div>
+      </div>
+      <div class="svc-tag" data-i18n="svc4_t">Speciální akce</div>
+    </div>
+    <div class="svc-item">
+      <div class="svc-num">05</div>
+      <div>
+        <div class="svc-name" data-i18n="svc5_n">Rozvoz jídla</div>
+        <div class="svc-desc" data-i18n="svc5_d">Doručení čerstvých jídel do vaší kanceláře nebo domů</div>
+      </div>
+      <div class="svc-tag" data-i18n="svc5_t">Sokolov & okolí</div>
+    </div>
+  </div>
+</section>
+
+<!-- Menu / Assortment -->
+<section id="menu">
+  <div class="menu-header reveal">
+    <span class="section-label" data-i18n="menu_label">Náš sortiment</span>
+    <h2 class="section-title" data-i18n="menu_title">Výběr z <em>menu</em></h2>
+  </div>
+  <div class="menu-cats">
+    <button class="cat-btn active" onclick="filterMenu('all')" data-i18n="cat_all">Vše</button>
+    <button class="cat-btn" onclick="filterMenu('pollevky')" data-i18n="cat_soup">Polévky</button>
+    <button class="cat-btn" onclick="filterMenu('hlavni')" data-i18n="cat_main">Hlavní chody</button>
+    <button class="cat-btn" onclick="filterMenu('vegetarian')" data-i18n="cat_veg">Vegetariánské</button>
+    <button class="cat-btn" onclick="filterMenu('deserti')" data-i18n="cat_des">Dezerty</button>
+    <button class="cat-btn" onclick="filterMenu('napoje')" data-i18n="cat_drink">Nápoje</button>
+  </div>
+  <div class="menu-grid" id="menuGrid">
+    <div class="menu-card reveal" data-cat="pollevky">
+      <span class="menu-cat-badge" data-i18n="cat_soup">Polévky</span>
+      <div class="menu-name" data-i18n="m1_n">Hovězí vývar s nudlemi</div>
+      <div class="menu-details" data-i18n="m1_d">Tradiční domácí vývar vařený 6 hodin, domácí těstoviny, zelenina</div>
+      <div class="menu-price">55 Kč</div>
+    </div>
+    <div class="menu-card reveal" data-cat="pollevky">
+      <span class="menu-cat-badge" data-i18n="cat_soup">Polévky</span>
+      <div class="menu-name" data-i18n="m2_n">Kulajda</div>
+      <div class="menu-details" data-i18n="m2_d">Česká smetanová polévka s houbami, koprem a vejcem</div>
+      <div class="menu-price">65 Kč</div>
+    </div>
+    <div class="menu-card reveal" data-cat="hlavni">
+      <span class="menu-cat-badge" data-i18n="cat_main">Hlavní chody</span>
+      <div class="menu-name" data-i18n="m3_n">Svíčková na smetaně</div>
+      <div class="menu-details" data-i18n="m3_d">Hovězí svíčková, smetanová omáčka, knedlíky, brusinky</div>
+      <div class="menu-price">245 Kč</div>
+    </div>
+    <div class="menu-card reveal" data-cat="hlavni">
+      <span class="menu-cat-badge" data-i18n="cat_main">Hlavní chody</span>
+      <div class="menu-name" data-i18n="m4_n">Pérákův řízek</div>
+      <div class="menu-details" data-i18n="m4_d">Velký vídeňský řízek s bramborovým salátom nebo hranolky</div>
+      <div class="menu-price">235 Kč</div>
+    </div>
+    <div class="menu-card reveal" data-cat="hlavni">
+      <span class="menu-cat-badge" data-i18n="cat_main">Hlavní chody</span>
+      <div class="menu-name" data-i18n="m5_n">Bylinkové kuře</div>
+      <div class="menu-details" data-i18n="m5_d">Kuřecí stehno marinované v čerstvých bylinách, bramborová kaše</div>
+      <div class="menu-price">215 Kč</div>
+    </div>
+    <div class="menu-card reveal" data-cat="hlavni">
+      <span class="menu-cat-badge" data-i18n="cat_main">Hlavní chody</span>
+      <div class="menu-name" data-i18n="m6_n">Vepřový guláš</div>
+      <div class="menu-details" data-i18n="m6_d">Klasický český guláš, knedlíky nebo chléb</div>
+      <div class="menu-price">195 Kč</div>
+    </div>
+    <div class="menu-card reveal" data-cat="vegetarian">
+      <span class="menu-cat-badge" data-i18n="cat_veg">Vegetariánské</span>
+      <div class="menu-name" data-i18n="m7_n">Smažený sýr</div>
+      <div class="menu-details" data-i18n="m7_d">Smažený eidam, tatarská omáčka, hranolky</div>
+      <div class="menu-price">175 Kč</div>
+    </div>
+    <div class="menu-card reveal" data-cat="vegetarian">
+      <span class="menu-cat-badge" data-i18n="cat_veg">Vegetariánské</span>
+      <div class="menu-name" data-i18n="m8_n">Smažený karfiol</div>
+      <div class="menu-details" data-i18n="m8_d">Obalovaný karfiol, bramborová kaše, salát</div>
+      <div class="menu-price">165 Kč</div>
+    </div>
+    <div class="menu-card reveal" data-cat="deserti">
+      <span class="menu-cat-badge" data-i18n="cat_des">Dezerty</span>
+      <div class="menu-name" data-i18n="m9_n">Štrůdl jablkový</div>
+      <div class="menu-details" data-i18n="m9_d">Domácí jablkový závin, šlehačka, vanilkový krém</div>
+      <div class="menu-price">95 Kč</div>
+    </div>
+    <div class="menu-card reveal" data-cat="deserti">
+      <span class="menu-cat-badge" data-i18n="cat_des">Dezerty</span>
+      <div class="menu-name" data-i18n="m10_n">Palačinky</div>
+      <div class="menu-details" data-i18n="m10_d">Domácí palačinky, džem, šlehačka nebo Nutella</div>
+      <div class="menu-price">115 Kč</div>
+    </div>
+    <div class="menu-card reveal" data-cat="napoje">
+      <span class="menu-cat-badge" data-i18n="cat_drink">Nápoje</span>
+      <div class="menu-name" data-i18n="m11_n">Točené pivo</div>
+      <div class="menu-details" data-i18n="m11_d">Plzeňský Prazdroj 12° světlý, 0,4 l</div>
+      <div class="menu-price">55 Kč</div>
+    </div>
+    <div class="menu-card reveal" data-cat="napoje">
+      <span class="menu-cat-badge" data-i18n="cat_drink">Nápoje</span>
+      <div class="menu-name" data-i18n="m12_n">Domácí limonáda</div>
+      <div class="menu-details" data-i18n="m12_d">Čerstvé ovoce, máta, med — citron / malina / borůvka</div>
+      <div class="menu-price">75 Kč</div>
+    </div>
+  </div>
+</section>
+
+<!-- Contact -->
+<section id="contact">
+  <div class="contact-grid">
+    <div class="contact-info reveal">
+      <span class="section-label" data-i18n="contact_label">Kde nás najdete</span>
+      <h2 class="section-title" data-i18n="contact_title">Přijďte<br>nás <em>navštívit</em></h2>
+      <div class="contact-detail">
+        <span class="label" data-i18n="contact_addr_l">Adresa</span>
+        <span class="val">M. Majerové 1814, 356 01 Sokolov</span>
+      </div>
+      <div class="contact-detail">
+        <span class="label" data-i18n="contact_hours_l">Otevírací doba</span>
+        <span class="val" data-i18n="contact_hours">Po–Pá: 11:00–22:00 | So–Ne: 12:00–22:00</span>
+      </div>
+      <div class="contact-detail">
+        <span class="label" data-i18n="contact_phone_l">Telefon & Rezervace</span>
+        <span class="val">+420 XXX XXX XXX</span>
+      </div>
+      <div class="contact-detail">
+        <span class="label">E-mail</span>
+        <span class="val">info@restauracepеrak.cz</span>
+      </div>
+      <a href="#hero" class="btn-primary" data-i18n="contact_cta">Rezervovat stůl</a>
+    </div>
+    <div class="contact-map reveal">
+      <iframe
+        src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d2574.5!2d12.6415!3d50.1823!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x47a091000b6cd359%3A0xddc1d363751390f2!2sRestauraci+P%C3%A9r%C3%A1k!5e0!3m2!1scs!2scz!4v1"
+        allowfullscreen loading="lazy" referrerpolicy="no-referrer-when-downgrade">
+      </iframe>
+    </div>
+  </div>
+</section>
+
+<!-- Footer -->
+<footer>
+  <div class="footer-brand">PÉRÁK</div>
+  <div class="footer-copy" data-i18n="footer_copy">© 2024 Restaurace Pérák, Sokolov. Všechna práva vyhrazena.</div>
+</footer>
+
+<script>
+/* ── CURSOR ── */
+const cursorDot = document.getElementById('cursorDot');
+const cursorRing = document.getElementById('cursorRing');
+let mx = 0, my = 0, rx = 0, ry = 0;
+document.addEventListener('mousemove', e => { mx = e.clientX; my = e.clientY; });
+function animCursor() {
+  cursorDot.style.left = mx + 'px'; cursorDot.style.top = my + 'px';
+  rx += (mx - rx) * .12; ry += (my - ry) * .12;
+  cursorRing.style.left = rx + 'px'; cursorRing.style.top = ry + 'px';
+  requestAnimationFrame(animCursor);
+}
+animCursor();
+
+/* ── PRELOADER ── */
+setTimeout(() => {
+  const pre = document.getElementById('preloader');
+  pre.classList.add('done');
+  setTimeout(() => pre.style.display = 'none', 700);
+}, 2400);
+
+/* ── NAV SCROLL ── */
+window.addEventListener('scroll', () => {
+  document.getElementById('navbar').classList.toggle('scrolled', window.scrollY > 60);
+});
+
+/* ── MOBILE MENU ── */
+function toggleMobile() {
+  const m = document.getElementById('mobileMenu');
+  const h = document.getElementById('hamburger');
+  m.classList.toggle('open'); h.classList.toggle('open');
+}
+function closeMobile() {
+  document.getElementById('mobileMenu').classList.remove('open');
+  document.getElementById('hamburger').classList.remove('open');
+}
+
+/* ── SCROLL REVEAL ── */
+const reveals = document.querySelectorAll('.reveal');
+const obs = new IntersectionObserver(entries => {
+  entries.forEach(e => { if(e.isIntersecting) { e.target.classList.add('visible'); obs.unobserve(e.target); } });
+}, { threshold: .1, rootMargin: '0px 0px -60px 0px' });
+reveals.forEach(r => obs.observe(r));
+
+/* ── MENU FILTER ── */
+function filterMenu(cat) {
+  document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active'));
+  event.target.classList.add('active');
+  document.querySelectorAll('.menu-card').forEach(c => {
+    c.classList.toggle('hidden', cat !== 'all' && c.dataset.cat !== cat);
+  });
+}
+
+/* ── I18N ── */
+const translations = {
+  cs: {
+    nav_about: 'O nás', nav_adv: 'Výhody', nav_svc: 'Služby', nav_menu: 'Menu', nav_contact: 'Kontakt',
+    hero_eyebrow: 'Restaurace · Sokolov · Est. 2022',
+    hero_desc: 'Kde legenda ožívá na talíři. Autentická česká kuchyně v srdci Sokolova — v místě, kde byl nalezen slavný bočník prvního českého superhrdiny.',
+    hero_btn1: 'Prohlédnout menu', hero_btn2: 'Rezervace', scroll: 'Scrollovat',
+    tick1: 'Autentická česká kuchyně', tick2: 'Čerstvé lokální suroviny', tick3: 'Legenda Pérák · 1944', tick4: 'Sokolov · M. Majerové 1814', tick5: 'Rezervace na telefonní číslo',
+    about_label: 'Náš příběh', about_title: 'Kde se skrývá legenda',
+    about_quote: '„Budu pronásledovat nacistu až do Selbu!" — Pérák, 1944',
+    about_body: 'Na místě bývalého sokolovského knihkupectví z roku 1978 vznikla v roce 2022 naše restaurace. Při stavebních pracích byl nalezen téměř zachovalý bočník s pevnou pružinou — nepopiratelně patřící legendárnímu Pérákovi. Dnes v tomto místě vaříme s vášní a úctou k historii.',
+    about_cta: 'Navštivte nás', photo_placeholder: 'Foto restaurace',
+    adv_label: 'Proč si vybrat nás', adv_title: 'Naše výhody',
+    adv1_t: 'Čerstvé suroviny', adv1_b: 'Pracujeme výhradně s lokálními dodavateli. Každý den přivážíme čerstvé ingredience přímo od farmářů z Karlovarského kraje.',
+    adv2_t: 'Zkušený tým', adv2_b: 'Náš kuchařský tým s vášní pro českou gastronomii připravuje každý chod s maximální péčí a láskou k řemeslu.',
+    adv3_t: 'Unikátní atmosféra', adv3_b: 'Interiér inspirovaný příběhem Péráka vytváří nezapomenutelnou atmosféru — moderní elegance se setkává s historickým příběhem.',
+    adv4_t: 'Rozmanité menu', adv4_b: 'Od klasických českých jídel po evropské speciality — nabízíme pestrý výběr pro každý vkus, včetně vegetariánských možností.',
+    adv5_t: 'Firemní akce', adv5_b: 'Pořádáme firemní obědy, večírky a slavnostní události. Nabízíme privátní prostory pro skupiny a individuální catering.',
+    adv6_t: 'Nejlepší v Sokolovu', adv6_b: 'Hodnocení 4,8/5 na TripAdvisoru. Naši hosté nás opakovaně označují za nejlepší restauraci v Sokolově.',
+    svc_label: 'Co nabízíme', svc_title: 'Naše služby',
+    svc1_n: 'Obědy & večeře', svc1_d: 'Denní menu, á la carte, sezónní speciality', svc1_t: 'Po–Ne',
+    svc2_n: 'Firemní catering', svc2_d: 'Obědy pro firmy, rauty, konference', svc2_t: 'Na objednávku',
+    svc3_n: 'Soukromé oslavy', svc3_d: 'Narozeniny, výročí, rodinné slavnosti', svc3_t: 'Rezervace',
+    svc4_n: 'Degustační večery', svc4_d: 'Kulinářské zážitky s vínem nebo pivem', svc4_t: 'Speciální akce',
+    svc5_n: 'Rozvoz jídla', svc5_d: 'Doručení čerstvých jídel do vaší kanceláře nebo domů', svc5_t: 'Sokolov & okolí',
+    menu_label: 'Náš sortiment', menu_title: 'Výběr z menu',
+    cat_all: 'Vše', cat_soup: 'Polévky', cat_main: 'Hlavní chody', cat_veg: 'Vegetariánské', cat_des: 'Dezerty', cat_drink: 'Nápoje',
+    m1_n: 'Hovězí vývar s nudlemi', m1_d: 'Tradiční domácí vývar vařený 6 hodin, domácí těstoviny, zelenina',
+    m2_n: 'Kulajda', m2_d: 'Česká smetanová polévka s houbami, koprem a vejcem',
+    m3_n: 'Svíčková na smetaně', m3_d: 'Hovězí svíčková, smetanová omáčka, knedlíky, brusinky',
+    m4_n: 'Pérákův řízek', m4_d: 'Velký vídeňský řízek s bramborovým salátem nebo hranolky',
+    m5_n: 'Bylinkové kuře', m5_d: 'Kuřecí stehno marinované v čerstvých bylinách, bramborová kaše',
+    m6_n: 'Vepřový guláš', m6_d: 'Klasický český guláš, knedlíky nebo chléb',
+    m7_n: 'Smažený sýr', m7_d: 'Smažený eidam, tatarská omáčka, hranolky',
+    m8_n: 'Smažený karfiol', m8_d: 'Obalovaný karfiol, bramborová kaše, salát',
+    m9_n: 'Štrůdl jablkový', m9_d: 'Domácí jablkový závin, šlehačka, vanilkový krém',
+    m10_n: 'Palačinky', m10_d: 'Domácí palačinky, džem, šlehačka nebo Nutella',
+    m11_n: 'Točené pivo', m11_d: 'Plzeňský Prazdroj 12° světlý, 0,4 l',
+    m12_n: 'Domácí limonáda', m12_d: 'Čerstvé ovoce, máta, med — citron / malina / borůvka',
+    contact_label: 'Kde nás najdete', contact_title: 'Přijďte nás navštívit',
+    contact_addr_l: 'Adresa', contact_hours_l: 'Otevírací doba',
+    contact_hours: 'Po–Pá: 11:00–22:00 | So–Ne: 12:00–22:00',
+    contact_phone_l: 'Telefon & Rezervace', contact_cta: 'Rezervovat stůl',
+    footer_copy: '© 2024 Restaurace Pérák, Sokolov. Všechna práva vyhrazena.'
+  },
+  en: {
+    nav_about: 'About', nav_adv: 'Advantages', nav_svc: 'Services', nav_menu: 'Menu', nav_contact: 'Contact',
+    hero_eyebrow: 'Restaurant · Sokolov · Est. 2022',
+    hero_desc: 'Where legend comes alive on the plate. Authentic Czech cuisine in the heart of Sokolov — at the very spot where the famous boot of the first Czech superhero was found.',
+    hero_btn1: 'View Menu', hero_btn2: 'Reservations', scroll: 'Scroll',
+    tick1: 'Authentic Czech Cuisine', tick2: 'Fresh Local Ingredients', tick3: 'Pérák Legend · 1944', tick4: 'Sokolov · M. Majerové 1814', tick5: 'Call for Reservations',
+    about_label: 'Our Story', about_title: 'Where the legend hides',
+    about_quote: '"I\'ll chase the Nazi all the way to Selb!" — Pérák, 1944',
+    about_body: 'In 2022, our restaurant was built on the site of a former Sokolov bookstore from 1978. During construction, a nearly preserved spring-loaded boot was found — undeniably belonging to the legendary Pérák, the first Czech superhero. Today we cook here with passion and respect for history.',
+    about_cta: 'Visit Us', photo_placeholder: 'Restaurant photo',
+    adv_label: 'Why Choose Us', adv_title: 'Our Advantages',
+    adv1_t: 'Fresh Ingredients', adv1_b: 'We work exclusively with local suppliers. Every day we bring fresh ingredients directly from Karlovy Vary Region farmers.',
+    adv2_t: 'Expert Team', adv2_b: 'Our culinary team, passionate about Czech gastronomy, prepares every dish with utmost care and love for the craft.',
+    adv3_t: 'Unique Atmosphere', adv3_b: 'The interior inspired by the Pérák legend creates an unforgettable atmosphere — modern elegance meets historical narrative.',
+    adv4_t: 'Diverse Menu', adv4_b: 'From classic Czech dishes to European specialties — we offer a varied selection for every taste, including vegetarian options.',
+    adv5_t: 'Corporate Events', adv5_b: 'We organize business lunches, parties and celebrations. We offer private spaces for groups and individual catering.',
+    adv6_t: 'Best in Sokolov', adv6_b: 'Rated 4.8/5 on TripAdvisor. Our guests repeatedly call us the best restaurant in Sokolov.',
+    svc_label: 'What We Offer', svc_title: 'Our Services',
+    svc1_n: 'Lunch & Dinner', svc1_d: 'Daily menu, à la carte, seasonal specials', svc1_t: 'Mon–Sun',
+    svc2_n: 'Corporate Catering', svc2_d: 'Business lunches, buffets, conferences', svc2_t: 'On Request',
+    svc3_n: 'Private Celebrations', svc3_d: 'Birthdays, anniversaries, family events', svc3_t: 'Reservation',
+    svc4_n: 'Tasting Evenings', svc4_d: 'Culinary experiences with wine or beer', svc4_t: 'Special Events',
+    svc5_n: 'Food Delivery', svc5_d: 'Fresh meals delivered to your office or home', svc5_t: 'Sokolov & area',
+    menu_label: 'Our Selection', menu_title: 'Menu Highlights',
+    cat_all: 'All', cat_soup: 'Soups', cat_main: 'Main Courses', cat_veg: 'Vegetarian', cat_des: 'Desserts', cat_drink: 'Drinks',
+    m1_n: 'Beef Broth with Noodles', m1_d: 'Traditional homemade broth cooked 6 hours, homemade pasta, vegetables',
+    m2_n: 'Kulajda', m2_d: 'Czech cream soup with mushrooms, dill and egg',
+    m3_n: 'Beef Sirloin in Cream', m3_d: 'Beef sirloin, cream sauce, dumplings, cranberries',
+    m4_n: 'Pérák\'s Schnitzel', m4_d: 'Large Viennese schnitzel with potato salad or fries',
+    m5_n: 'Herb Chicken', m5_d: 'Chicken thigh marinated in fresh herbs, mashed potatoes',
+    m6_n: 'Pork Goulash', m6_d: 'Classic Czech goulash, dumplings or bread',
+    m7_n: 'Fried Cheese', m7_d: 'Fried Edam, tartar sauce, fries',
+    m8_n: 'Fried Cauliflower', m8_d: 'Breaded cauliflower, mashed potatoes, salad',
+    m9_n: 'Apple Strudel', m9_d: 'Homemade apple strudel, whipped cream, vanilla custard',
+    m10_n: 'Crêpes', m10_d: 'Homemade crêpes, jam, whipped cream or Nutella',
+    m11_n: 'Draft Beer', m11_d: 'Pilsner Urquell 12° light lager, 0.4 l',
+    m12_n: 'Homemade Lemonade', m12_d: 'Fresh fruit, mint, honey — lemon / raspberry / blueberry',
+    contact_label: 'Find Us', contact_title: 'Come visit us',
+    contact_addr_l: 'Address', contact_hours_l: 'Opening Hours',
+    contact_hours: 'Mon–Fri: 11:00–22:00 | Sat–Sun: 12:00–22:00',
+    contact_phone_l: 'Phone & Reservations', contact_cta: 'Book a Table',
+    footer_copy: '© 2024 Restaurace Pérák, Sokolov. All rights reserved.'
+  },
+  de: {
+    nav_about: 'Über uns', nav_adv: 'Vorteile', nav_svc: 'Leistungen', nav_menu: 'Speisekarte', nav_contact: 'Kontakt',
+    hero_eyebrow: 'Restaurant · Sokolov · Est. 2022',
+    hero_desc: 'Wo die Legende auf dem Teller lebendig wird. Authentische tschechische Küche im Herzen von Sokolov — genau dort, wo der berühmte Stiefel des ersten tschechischen Superhelden gefunden wurde.',
+    hero_btn1: 'Speisekarte ansehen', hero_btn2: 'Reservierung', scroll: 'Scrollen',
+    tick1: 'Authentische tschechische Küche', tick2: 'Frische lokale Zutaten', tick3: 'Pérák Legende · 1944', tick4: 'Sokolov · M. Majerové 1814', tick5: 'Reservierung per Telefon',
+    about_label: 'Unsere Geschichte', about_title: 'Wo die Legende verborgen ist',
+    about_quote: '"Ich werde den Nazi bis nach Selb jagen!" — Pérák, 1944',
+    about_body: '2022 wurde unser Restaurant an der Stelle einer ehemaligen Sokolover Buchhandlung aus dem Jahr 1978 gebaut. Bei den Bauarbeiten wurde ein fast erhaltener Federstiefel gefunden — zweifellos dem legendären Pérák gehörend. Heute kochen wir hier mit Leidenschaft und Respekt für die Geschichte.',
+    about_cta: 'Besuchen Sie uns', photo_placeholder: 'Restaurant Foto',
+    adv_label: 'Warum uns wählen', adv_title: 'Unsere Vorteile',
+    adv1_t: 'Frische Zutaten', adv1_b: 'Wir arbeiten ausschließlich mit lokalen Lieferanten. Täglich bringen wir frische Zutaten direkt von Bauernhöfen der Karlsbader Region.',
+    adv2_t: 'Erfahrenes Team', adv2_b: 'Unser Küchenteam, leidenschaftlich für tschechische Gastronomie, bereitet jeden Gang mit größter Sorgfalt zu.',
+    adv3_t: 'Einzigartige Atmosphäre', adv3_b: 'Das von der Pérák-Legende inspirierte Interieur schafft eine unvergessliche Atmosphäre — moderne Eleganz trifft historisches Narrativ.',
+    adv4_t: 'Vielfältige Speisekarte', adv4_b: 'Von klassischen tschechischen Gerichten bis zu europäischen Spezialitäten — wir bieten eine abwechslungsreiche Auswahl für jeden Geschmack.',
+    adv5_t: 'Firmenveranstaltungen', adv5_b: 'Wir organisieren Geschäftsessen, Partys und Feiern. Wir bieten Privaträume für Gruppen und individuelles Catering.',
+    adv6_t: 'Bestes in Sokolov', adv6_b: 'Bewertet mit 4,8/5 auf TripAdvisor. Unsere Gäste nennen uns wiederholt das beste Restaurant in Sokolov.',
+    svc_label: 'Was wir anbieten', svc_title: 'Unsere Leistungen',
+    svc1_n: 'Mittag & Abendessen', svc1_d: 'Tagesmenü, à la carte, saisonale Spezialitäten', svc1_t: 'Mo–So',
+    svc2_n: 'Firmen-Catering', svc2_d: 'Geschäftsessen, Buffets, Konferenzen', svc2_t: 'Auf Bestellung',
+    svc3_n: 'Private Feiern', svc3_d: 'Geburtstage, Jubiläen, Familienfeste', svc3_t: 'Reservierung',
+    svc4_n: 'Degustationsabende', svc4_d: 'Kulinarische Erlebnisse mit Wein oder Bier', svc4_t: 'Sonderveranstaltungen',
+    svc5_n: 'Lieferservice', svc5_d: 'Frische Gerichte ins Büro oder nach Hause', svc5_t: 'Sokolov & Umgebung',
+    menu_label: 'Unser Sortiment', menu_title: 'Aus der Speisekarte',
+    cat_all: 'Alle', cat_soup: 'Suppen', cat_main: 'Hauptgerichte', cat_veg: 'Vegetarisch', cat_des: 'Desserts', cat_drink: 'Getränke',
+    m1_n: 'Rinderbrühe mit Nudeln', m1_d: 'Traditionelle Hausbrühe, 6 Stunden gekocht, hausgemachte Nudeln, Gemüse',
+    m2_n: 'Kulajda', m2_d: 'Tschechische Sahnesuppe mit Pilzen, Dill und Ei',
+    m3_n: 'Rinderlendenbraten in Sahne', m3_d: 'Rinderlendenbraten, Sahnesoße, Knödel, Preiselbeeren',
+    m4_n: 'Péráks Schnitzel', m4_d: 'Großes Wiener Schnitzel mit Kartoffelsalat oder Pommes',
+    m5_n: 'Kräuterhähnchen', m5_d: 'In frischen Kräutern marinierter Hähnchenoberschenkel, Kartoffelpüree',
+    m6_n: 'Schweinegulasch', m6_d: 'Klassisches tschechisches Gulasch, Knödel oder Brot',
+    m7_n: 'Gebackener Käse', m7_d: 'Panierter Edamer, Tatarsoße, Pommes',
+    m8_n: 'Gebackener Blumenkohl', m8_d: 'Panierter Blumenkohl, Kartoffelpüree, Salat',
+    m9_n: 'Apfelstrudel', m9_d: 'Hausgemachter Apfelstrudel, Schlagsahne, Vanillesoße',
+    m10_n: 'Crêpes', m10_d: 'Hausgemachte Pfannkuchen, Marmelade, Sahne oder Nutella',
+    m11_n: 'Fassbier', m11_d: 'Pilsner Urquell 12° hell, 0,4 l',
+    m12_n: 'Hausgemachte Limonade', m12_d: 'Frische Früchte, Minze, Honig — Zitrone / Himbeere / Blaubeere',
+    contact_label: 'Finden Sie uns', contact_title: 'Kommen Sie uns besuchen',
+    contact_addr_l: 'Adresse', contact_hours_l: 'Öffnungszeiten',
+    contact_hours: 'Mo–Fr: 11:00–22:00 | Sa–So: 12:00–22:00',
+    contact_phone_l: 'Telefon & Reservierung', contact_cta: 'Tisch reservieren',
+    footer_copy: '© 2024 Restaurace Pérák, Sokolov. Alle Rechte vorbehalten.'
+  },
+  ru: {
+    nav_about: 'О нас', nav_adv: 'Преимущества', nav_svc: 'Услуги', nav_menu: 'Меню', nav_contact: 'Контакты',
+    hero_eyebrow: 'Ресторан · Соколов · Est. 2022',
+    hero_desc: 'Где легенда оживает на тарелке. Аутентичная чешская кухня в сердце Соколова — там, где был найден знаменитый ботинок первого чешского супергероя.',
+    hero_btn1: 'Смотреть меню', hero_btn2: 'Бронирование', scroll: 'Листать',
+    tick1: 'Аутентичная чешская кухня', tick2: 'Свежие местные продукты', tick3: 'Легенда Пéрак · 1944', tick4: 'Соколов · M. Majerové 1814', tick5: 'Бронирование по телефону',
+    about_label: 'Наша история', about_title: 'Где скрывается легенда',
+    about_quote: '«Я буду преследовать нациста до самого Зельба!» — Пéрак, 1944',
+    about_body: 'В 2022 году на месте бывшего книжного магазина в Соколове 1978 года был открыт наш ресторан. В ходе строительных работ был найден почти сохранившийся ботинок с мощной пружиной — неопровержимо принадлежащий легендарному Пéраку. Сегодня мы готовим здесь с страстью и уважением к истории.',
+    about_cta: 'Посетите нас', photo_placeholder: 'Фото ресторана',
+    adv_label: 'Почему мы', adv_title: 'Наши преимущества',
+    adv1_t: 'Свежие продукты', adv1_b: 'Мы работаем исключительно с местными поставщиками. Каждый день привозим свежие ингредиенты напрямую от фермеров Карловарского края.',
+    adv2_t: 'Опытная команда', adv2_b: 'Наша команда поваров, влюблённых в чешскую гастрономию, готовит каждое блюдо с максимальной заботой и мастерством.',
+    adv3_t: 'Уникальная атмосфера', adv3_b: 'Интерьер, вдохновлённый историей Пéрака, создаёт незабываемую атмосферу — современная элегантность встречается с историческим нарративом.',
+    adv4_t: 'Разнообразное меню', adv4_b: 'От классических чешских блюд до европейских специалитетов — мы предлагаем богатый выбор для каждого вкуса, включая вегетарианские варианты.',
+    adv5_t: 'Корпоративные мероприятия', adv5_b: 'Организуем бизнес-ланчи, вечеринки и торжества. Предлагаем приватные пространства для групп и индивидуальный кейтеринг.',
+    adv6_t: 'Лучший в Соколове', adv6_b: 'Рейтинг 4,8/5 на TripAdvisor. Наши гости неоднократно называют нас лучшим рестораном в Соколове.',
+    svc_label: 'Что мы предлагаем', svc_title: 'Наши услуги',
+    svc1_n: 'Обеды и ужины', svc1_d: 'Дневное меню, à la carte, сезонные специалитеты', svc1_t: 'Пн–Вс',
+    svc2_n: 'Корпоративный кейтеринг', svc2_d: 'Бизнес-ланчи, фуршеты, конференции', svc2_t: 'По заказу',
+    svc3_n: 'Частные торжества', svc3_d: 'Дни рождения, юбилеи, семейные праздники', svc3_t: 'Бронирование',
+    svc4_n: 'Дегустационные вечера', svc4_d: 'Гастрономические впечатления с вином или пивом', svc4_t: 'Спецмероприятия',
+    svc5_n: 'Доставка еды', svc5_d: 'Доставка свежих блюд в офис или домой', svc5_t: 'Соколов и окрестности',
+    menu_label: 'Наш ассортимент', menu_title: 'Избранное из меню',
+    cat_all: 'Всё', cat_soup: 'Супы', cat_main: 'Основные блюда', cat_veg: 'Вегетарианское', cat_des: 'Десерты', cat_drink: 'Напитки',
+    m1_n: 'Говяжий бульон с лапшой', m1_d: 'Традиционный домашний бульон, варится 6 часов, домашняя лапша, овощи',
+    m2_n: 'Кулайда', m2_d: 'Чешский сливочный суп с грибами, укропом и яйцом',
+    m3_n: 'Свиная вырезка в сливках', m3_d: 'Говяжья вырезка, сливочный соус, кнедлики, брусника',
+    m4_n: 'Шницель Пéрака', m4_d: 'Большой венский шницель с картофельным салатом или картошкой фри',
+    m5_n: 'Курица с травами', m5_d: 'Куриное бедро, маринованное в свежих травах, картофельное пюре',
+    m6_n: 'Свиной гуляш', m6_d: 'Классический чешский гуляш, кнедлики или хлеб',
+    m7_n: 'Жареный сыр', m7_d: 'Жареный эйдам, соус тартар, картошка фри',
+    m8_n: 'Жареная цветная капуста', m8_d: 'Цветная капуста в панировке, картофельное пюре, салат',
+    m9_n: 'Яблочный штрудель', m9_d: 'Домашний яблочный штрудель, взбитые сливки, ванильный крем',
+    m10_n: 'Блинчики', m10_d: 'Домашние блинчики, варенье, сливки или Нутелла',
+    m11_n: 'Пиво на розлив', m11_d: 'Pilsner Urquell 12° светлое, 0,4 л',
+    m12_n: 'Домашний лимонад', m12_d: 'Свежие фрукты, мята, мёд — лимон / малина / черника',
+    contact_label: 'Как нас найти', contact_title: 'Приходите к нам',
+    contact_addr_l: 'Адрес', contact_hours_l: 'Часы работы',
+    contact_hours: 'Пн–Пт: 11:00–22:00 | Сб–Вс: 12:00–22:00',
+    contact_phone_l: 'Телефон и бронирование', contact_cta: 'Забронировать стол',
+    footer_copy: '© 2024 Restaurace Pérák, Соколов. Все права защищены.'
+  }
+};
+
+let currentLang = 'cs';
+function setLang(lang) {
+  currentLang = lang;
+  document.querySelectorAll('.lang-btn').forEach(b => b.classList.toggle('active', b.textContent === lang.toUpperCase()));
+  const t = translations[lang];
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const key = el.dataset.i18n;
+    if(t[key]) el.textContent = t[key];
+  });
+  // update ticker (doubled for seamless loop)
+  const ticker = document.getElementById('ticker');
+  const keys = ['tick1','tick2','tick3','tick4','tick5'];
+  let html = '';
+  for(let i=0; i<2; i++) keys.forEach(k => {
+    html += `<span class="legend-item">${t[k]||''}</span>`;
+  });
+  ticker.innerHTML = html;
+  document.documentElement.lang = lang;
+}
+</script>
+</body>
+</html>
